@@ -28,6 +28,12 @@ public class WebSocketHandler extends SimpleChannelInboundHandler<TextWebSocketF
         WebSocketHandler.redisUtil = redisUtil;
     }
 
+    /**
+     * 处理WebSocket文本消息的回调方法
+     *
+     * @param ctx WebSocket通道处理上下文，包含通道和管道等信息
+     * @param tx 文本WebSocket帧，包含客户端发送的文本数据
+     */
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, TextWebSocketFrame tx) {
 
@@ -49,8 +55,6 @@ public class WebSocketHandler extends SimpleChannelInboundHandler<TextWebSocketF
         } catch (Exception e) {
             e.printStackTrace();
         }
-
-
     }
 
     /**

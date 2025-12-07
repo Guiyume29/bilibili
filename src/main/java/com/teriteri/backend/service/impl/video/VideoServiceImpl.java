@@ -77,6 +77,66 @@ public class VideoServiceImpl implements VideoService {
      * @param quantity  每一页查询的数量 为空默认是10
      * @return  包含用户信息、分区信息、视频信息的map列表
      */
+//    @Override
+//    public List<Map<String, Object>> getVideosWithDataByIds(Set<Object> set, Integer index, Integer quantity) {
+//        if (index == null) {
+//            index = 1;
+//        }
+//        if (quantity == null) {
+//            quantity = 10;
+//        }
+//        int startIndex = (index - 1) * quantity;
+//        int endIndex = startIndex + quantity;
+//        // 检查数据是否足够满足分页查询
+//        if (startIndex > set.size()) {
+//            // 如果数据不足以填充当前分页，返回空列表
+//            return Collections.emptyList();
+//        }
+//        List<Video> videoList = new CopyOnWriteArrayList<>();   // 使用线程安全的集合类 CopyOnWriteArrayList 保证多线程处理共享List不会出现并发问题
+//
+//        // 直接数据库分页查询    （平均耗时 13ms）
+//        List<Object> idList = new ArrayList<>(set);
+//        endIndex = Math.min(endIndex, idList.size());
+//        List<Object> sublist = idList.subList(startIndex, endIndex);
+//        QueryWrapper<Video> queryWrapper = new QueryWrapper<>();
+//        queryWrapper.in("vid", sublist).ne("status", 3);
+//        videoList = videoMapper.selectList(queryWrapper);
+//        if (videoList.isEmpty()) return Collections.emptyList();
+//
+//        // 并行处理每一个视频，提高效率
+//        // 先将videoList转换为Stream
+//        Stream<Video> videoStream = videoList.stream();
+//        List<Map<String, Object>> mapList = videoStream.parallel() // 利用parallel()并行处理
+//                .map(video -> {
+////                    long start = System.currentTimeMillis();
+////                    System.out.println("================ 开始查询 " + video.getVid() + " 号视频相关信息 ===============   当前时间 " + start);
+//                    Map<String, Object> map = new HashMap<>();
+//                    map.put("video", video);
+//
+//                    CompletableFuture<Void> userFuture = CompletableFuture.runAsync(() -> {
+//                        map.put("user", userService.getUserById(video.getUid()));
+//                        map.put("stats", videoStatsService.getVideoStatsById(video.getVid()));
+//                    }, taskExecutor);
+//
+//                    CompletableFuture<Void> categoryFuture = CompletableFuture.runAsync(() -> {
+//                        map.put("category", categoryService.getCategoryById(video.getMcId(), video.getScId()));
+//                    }, taskExecutor);
+//
+//                    // 使用join()等待全部任务完成
+//                    userFuture.join();
+//                    categoryFuture.join();
+////                    long end = System.currentTimeMillis();
+////                    System.out.println("================ 结束查询 " + video.getVid() + " 号视频相关信息 ===============   当前时间 " + end + "   耗时 " + (end - start));
+//
+//                    return map;
+//                })
+//                .collect(Collectors.toList());
+//
+////        end = System.currentTimeMillis();
+////        System.out.println("封装耗时：" + (end - start));
+//        return mapList;
+//    }
+    ////#####
     @Override
     public List<Map<String, Object>> getVideosWithDataByIds(Set<Object> set, Integer index, Integer quantity) {
         if (index == null) {
@@ -85,31 +145,38 @@ public class VideoServiceImpl implements VideoService {
         if (quantity == null) {
             quantity = 10;
         }
-        int startIndex = (index - 1) * quantity;
-        int endIndex = startIndex + quantity;
-        // 检查数据是否足够满足分页查询
-        if (startIndex > set.size()) {
-            // 如果数据不足以填充当前分页，返回空列表
+
+        // 添加去重逻辑 - 关键修复
+        if (set == null || set.isEmpty()) {
             return Collections.emptyList();
         }
-        List<Video> videoList = new CopyOnWriteArrayList<>();   // 使用线程安全的集合类 CopyOnWriteArrayList 保证多线程处理共享List不会出现并发问题
 
-        // 直接数据库分页查询    （平均耗时 13ms）
-        List<Object> idList = new ArrayList<>(set);
+        // 将Set转换为List并去重
+        List<Object> idList = set.stream()
+                .distinct()  // 去重
+                .collect(Collectors.toList());
+
+        int startIndex = (index - 1) * quantity;
+        int endIndex = startIndex + quantity;
+
+        // 检查数据是否足够满足分页查询
+        if (startIndex >= idList.size()) {
+            return Collections.emptyList();
+        }
+
         endIndex = Math.min(endIndex, idList.size());
         List<Object> sublist = idList.subList(startIndex, endIndex);
+
+        // 确保查询的ID列表也是去重的
         QueryWrapper<Video> queryWrapper = new QueryWrapper<>();
         queryWrapper.in("vid", sublist).ne("status", 3);
-        videoList = videoMapper.selectList(queryWrapper);
+        List<Video> videoList = videoMapper.selectList(queryWrapper);
+
         if (videoList.isEmpty()) return Collections.emptyList();
 
-        // 并行处理每一个视频，提高效率
-        // 先将videoList转换为Stream
-        Stream<Video> videoStream = videoList.stream();
-        List<Map<String, Object>> mapList = videoStream.parallel() // 利用parallel()并行处理
+        // 并行处理每一个视频
+        List<Map<String, Object>> mapList = videoList.stream().parallel()
                 .map(video -> {
-//                    long start = System.currentTimeMillis();
-//                    System.out.println("================ 开始查询 " + video.getVid() + " 号视频相关信息 ===============   当前时间 " + start);
                     Map<String, Object> map = new HashMap<>();
                     map.put("video", video);
 
@@ -122,21 +189,24 @@ public class VideoServiceImpl implements VideoService {
                         map.put("category", categoryService.getCategoryById(video.getMcId(), video.getScId()));
                     }, taskExecutor);
 
-                    // 使用join()等待全部任务完成
                     userFuture.join();
                     categoryFuture.join();
-//                    long end = System.currentTimeMillis();
-//                    System.out.println("================ 结束查询 " + video.getVid() + " 号视频相关信息 ===============   当前时间 " + end + "   耗时 " + (end - start));
-
                     return map;
                 })
                 .collect(Collectors.toList());
 
-//        end = System.currentTimeMillis();
-//        System.out.println("封装耗时：" + (end - start));
         return mapList;
     }
 
+    /**
+     * 根据视频ID列表获取视频及其相关数据，并支持按照指定字段进行降序排序和分页。
+     *
+     * @param idList   视频ID列表，不能为空或空集合
+     * @param column   排序列名，可选："upload_date" 或其他视频统计数据字段名，若为null表示不排序
+     * @param page     分页页码（从1开始）
+     * @param quantity 每页数量
+     * @return 包含视频及相关数据的Map列表，格式：[{video=..., user=..., stats=..., category=...}, ...]
+     */
     @Override
     public List<Map<String, Object>> getVideosWithDataByIdsOrderByDesc(List<Integer> idList, @Nullable String column, Integer page, Integer quantity) {
         // 使用事务批量操作 减少连接sql的开销

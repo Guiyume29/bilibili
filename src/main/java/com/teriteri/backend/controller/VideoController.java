@@ -2,6 +2,7 @@ package com.teriteri.backend.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.teriteri.backend.mapper.FavoriteVideoMapper;
+import com.teriteri.backend.mapper.VideoMapper;
 import com.teriteri.backend.pojo.CustomResponse;
 import com.teriteri.backend.pojo.FavoriteVideo;
 import com.teriteri.backend.pojo.Video;
@@ -22,6 +23,10 @@ import java.util.stream.Collectors;
 
 @RestController
 public class VideoController {
+    //####自己添加的
+    @Autowired
+    private VideoMapper videoMapper;
+
     @Autowired
     private VideoService videoService;
 
@@ -39,7 +44,8 @@ public class VideoController {
 
     /**
      * 更新视频状态，包括过审、不通过、删除，其中审核相关需要管理员权限，删除可以是管理员或者投稿用户
-     * @param vid 视频ID
+     *
+     * @param vid    视频ID
      * @param status 要修改的状态，1通过 2不通过 3删除
      * @return 无data返回 仅返回响应
      */
@@ -56,7 +62,8 @@ public class VideoController {
 
     /**
      * 游客访问时的feed流随机推荐
-     * @return  返回11条随机推荐视频
+     *
+     * @return 返回11条随机推荐视频
      */
     @GetMapping("/video/random/visitor")
     public CustomResponse randomVideosForVisitor() {
@@ -72,11 +79,48 @@ public class VideoController {
         customResponse.setData(videoList);
         return customResponse;
     }
+//    // #####自己修改的####
+//    @GetMapping("/video/random/visitor")
+//    public CustomResponse randomVideosForVisitor() {
+//        CustomResponse customResponse = new CustomResponse();
+//        int count = 11;
+//        Set<Object> idSet = redisUtil.srandmember("video_status:1", count * 2);
+//
+//        List<Map<String, Object>> videoList = new ArrayList<>();
+//        if (idSet != null && !idSet.isEmpty()) {
+//            // 使用LinkedHashSet保持顺序并去重
+//            Set<Object> uniqueIdSet = new LinkedHashSet<>(idSet);
+//            List<Object> finalIdList = new ArrayList<>(uniqueIdSet);
+//
+//            // 如果数量超过需求，截取前count个
+//            if (finalIdList.size() > count) {
+//                finalIdList = finalIdList.subList(0, count);
+//            }
+//
+//            videoList = videoService.getVideosWithDataByIds(new HashSet<>(finalIdList), 1, count);
+//
+//            // 最终结果去重保障 - 基于视频ID
+//            Map<Integer, Map<String, Object>> uniqueVideos = new LinkedHashMap<>();
+//            for (Map<String, Object> videoMap : videoList) {
+//                Video video = (Video) videoMap.get("video");
+//                if (video != null) {
+//                    uniqueVideos.putIfAbsent(video.getVid(), videoMap);
+//                }
+//            }
+//            videoList = new ArrayList<>(uniqueVideos.values());
+//
+//            Collections.shuffle(videoList);
+//        }
+//        customResponse.setData(videoList);
+//        return customResponse;
+//    }
+
 
     /**
      * 累加获取更多视频
-     * @param vids  曾经查询过的视频id列表，用于去重
-     * @return  每次返回新的10条视频，以及其id列表，并标注是否还有更多视频可以获取
+     *
+     * @param vids 曾经查询过的视频id列表，用于去重
+     * @return 每次返回新的10条视频，以及其id列表，并标注是否还有更多视频可以获取
      */
     @GetMapping("/video/cumulative/visitor")
     public CustomResponse cumulativeVideosForVisitor(@RequestParam("vids") String vids) {
@@ -121,11 +165,64 @@ public class VideoController {
         customResponse.setData(map);
         return customResponse;
     }
+//    //#####自己修改的#####
+//    @GetMapping("/video/cumulative/visitor")
+//    public CustomResponse cumulativeVideosForVisitor(@RequestParam("vids") String vids) {
+//        CustomResponse customResponse = new CustomResponse();
+//        Map<String, Object> map = new HashMap<>();
+//        List<Integer> vidsList = new ArrayList<>();
+//
+//        if (vids.trim().length() > 0) {
+//            vidsList = Arrays.stream(vids.split(","))
+//                    .map(Integer::parseInt)
+//                    .distinct() // 添加去重
+//                    .collect(Collectors.toList());
+//        }
+//
+//        Set<Object> set = redisUtil.getMembers("video_status:1");
+//        if (set == null) {
+//            map.put("videos", new ArrayList<>());
+//            map.put("vids", new ArrayList<>());
+//            map.put("more", false);
+//            customResponse.setData(map);
+//            return customResponse;
+//        }
+//
+//        // 使用Set提高去重效率
+//        Set<Object> excludeSet = new HashSet<>(vidsList);
+//        set.removeAll(excludeSet); // 去除已获取的元素
+//
+//        Set<Object> idSet = new LinkedHashSet<>(); // 使用LinkedHashSet保持插入顺序
+//        Random random = new Random();
+//
+//        // 随机获取10个vid，确保不重复
+//        List<Object> availableList = new ArrayList<>(set);
+//        Collections.shuffle(availableList); // 先打乱再取前10个
+//
+//        int limit = Math.min(10, availableList.size());
+//        for (int i = 0; i < limit; i++) {
+//            idSet.add(availableList.get(i));
+//        }
+//
+//        List<Map<String, Object>> videoList = new ArrayList<>();
+//        if (!idSet.isEmpty()) {
+//            videoList = videoService.getVideosWithDataByIds(idSet, 1, 10);
+//            Collections.shuffle(videoList); // 随机打乱列表顺序
+//        }
+//
+//        map.put("videos", videoList);
+//        map.put("vids", new ArrayList<>(idSet));
+//        map.put("more", set.size() > limit);
+//        customResponse.setData(map);
+//        return customResponse;
+//    }
+
 
     /**
      * 获取单条视频的信息
-     * @param vid   视频vid
-     * @return  视频信息
+     *
+     * @param vid 视频vid
+     * @return 视频信息
      */
     @GetMapping("/video/getone")
     public CustomResponse getOneVideo(@RequestParam("vid") Integer vid) {
@@ -146,6 +243,12 @@ public class VideoController {
         return customResponse;
     }
 
+    /**
+     * 获取用户作品数量
+     *
+     * @param uid 用户ID
+     * @return 包含用户作品数量的响应对象
+     */
     @GetMapping("/video/user-works-count")
     public CustomResponse getUserWorksCount(@RequestParam("uid") Integer uid) {
         return new CustomResponse(200, "OK", redisUtil.zCard("user_video_upload:" + uid));
@@ -153,11 +256,12 @@ public class VideoController {
 
     /**
      * 获取用户视频投稿
-     * @param uid   用户id
-     * @param rule  排序方式 1 投稿日期 2 播放量 3 点赞数
-     * @param page  分页 从1开始
-     * @param quantity  每页查询数量
-     * @return  视频信息列表
+     *
+     * @param uid      用户id
+     * @param rule     排序方式 1 投稿日期 2 播放量 3 点赞数
+     * @param page     分页 从1开始
+     * @param quantity 每页查询数量
+     * @return 视频信息列表
      */
     @GetMapping("/video/user-works")
     public CustomResponse getUserWorks(@RequestParam("uid") Integer uid,
@@ -197,10 +301,11 @@ public class VideoController {
 
     /**
      * 获取用户最近点赞视频列表
-     * @param uid   用户uid
-     * @param offset    偏移量，即当前已查询到多少条视频
-     * @param quantity  查询数量
-     * @return  视频信息列表
+     *
+     * @param uid      用户uid
+     * @param offset   偏移量，即当前已查询到多少条视频
+     * @param quantity 查询数量
+     * @return 视频信息列表
      */
     @GetMapping("/video/user-love")
     public CustomResponse getUserLoveMovies(@RequestParam("uid") Integer uid,
@@ -222,9 +327,10 @@ public class VideoController {
 
     /**
      * 获取当前登录用户最近播放视频列表
-     * @param offset    偏移量，即当前已查询到多少条视频
-     * @param quantity  查询数量
-     * @return  视频信息列表
+     *
+     * @param offset   偏移量，即当前已查询到多少条视频
+     * @param quantity 查询数量
+     * @return 视频信息列表
      */
     @GetMapping("/video/user-play")
     public CustomResponse getUserPlayMovies(@RequestParam("offset") Integer offset,
@@ -246,11 +352,12 @@ public class VideoController {
 
     /**
      * 获取某个收藏夹的视频
-     * @param fid   收藏夹ID
-     * @param rule  排序规则 1 最近收藏 2 最多播放 3 最新投稿
-     * @param page  分页  从1开始
-     * @param quantity  每页查询数量
-     * @return  视频信息列表
+     *
+     * @param fid      收藏夹ID
+     * @param rule     排序规则 1 最近收藏 2 最多播放 3 最新投稿
+     * @param page     分页  从1开始
+     * @param quantity 每页查询数量
+     * @return 视频信息列表
      */
     @GetMapping("/video/user-collect")
     public CustomResponse getUserCollectVideos(@RequestParam("fid") Integer fid,
@@ -301,5 +408,62 @@ public class VideoController {
         }
         customResponse.setData(result);
         return customResponse;
+    }
+
+
+    //###自己添加的方法：用于检查redistribution是否获取重复数据，用来解决首页视频推荐去重的问题
+    /**
+     * 调试方法 - 检查Redis中是否有重复的视频ID
+     * @return 返回重复ID的统计信息
+     */
+    @GetMapping("/video/debug/check-duplicates")
+    public CustomResponse checkRedisDuplicates() {
+        Set<Object> idSet = redisUtil.srandmember("video_status:1", 50);
+        Map<String, Object> result = new HashMap<>();
+
+        if (idSet != null) {
+            List<Integer> ids = idSet.stream()
+                    .map(id -> (Integer) id)
+                    .collect(Collectors.toList());
+
+            // 查找重复的ID
+            Map<Integer, Long> idCounts = ids.stream()
+                    .collect(Collectors.groupingBy(id -> id, Collectors.counting()));
+
+            List<Integer> duplicates = idCounts.entrySet().stream()
+                    .filter(entry -> entry.getValue() > 1)
+                    .map(Map.Entry::getKey)
+                    .collect(Collectors.toList());
+
+            result.put("totalIds", idSet.size());
+            result.put("uniqueIds", new HashSet<>(ids).size());
+            result.put("duplicateIds", duplicates);
+            result.put("allIds", ids);
+
+            // 额外检查：查看重复ID对应的视频信息
+            if (!duplicates.isEmpty()) {
+                List<Map<String, Object>> duplicateVideos = new ArrayList<>();
+                for (Integer duplicateId : duplicates) {
+                    Map<String, Object> videoInfo = new HashMap<>();
+                    videoInfo.put("vid", duplicateId);
+                    // 获取视频基本信息
+                    Video video = videoMapper.selectById(duplicateId);
+                    if (video != null) {
+                        videoInfo.put("title", video.getTitle());
+                        videoInfo.put("status", video.getStatus());
+                    }
+                    duplicateVideos.add(videoInfo);
+                }
+                result.put("duplicateVideosInfo", duplicateVideos);
+            }
+        } else {
+            result.put("totalIds", 0);
+            result.put("uniqueIds", 0);
+            result.put("duplicateIds", Collections.emptyList());
+            result.put("allIds", Collections.emptyList());
+            result.put("duplicateVideosInfo", Collections.emptyList());
+        }
+
+        return new CustomResponse(200, "OK", result);
     }
 }

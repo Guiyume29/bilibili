@@ -1,0 +1,94 @@
+一、项目功能实现分析
+1. 首页视频随机推荐
+    主要实现类: VideoController
+    核心方法:
+    randomVideosForVisitor() - 游客随机推荐
+    cumulativeVideosForVisitor() - 累加获取更多视频
+2. 用户注册登录
+    主要实现类:
+    UserAccountController - 控制层接口
+    UserAccountServiceImpl - 业务逻辑实现
+    核心方法:
+    register() - 用户注册
+    login() - 用户登录
+    logout() - 用户登出
+3. 个人中心信息修改
+    主要实现类: UserController
+    核心方法:
+    updateUserInfo() - 更新用户个人信息
+    updateUserAvatar() - 更新用户头像
+4. 视频投稿
+    主要实现类:
+    VideoUploadController - 视频上传控制层           ###EventListenerService
+    VideoServiceImpl - 视频业务逻辑实现
+    核心方法:
+    uploadVideo() - 视频上传
+    saveVideoInfo() - 保存视频信息
+5. 视频审核
+    主要实现类: VideoReviewServiceImpl
+    核心方法:
+    getTotalByStatus() - 查询对应状态的视频数量
+    getVideosByPage() - 获取分页对应状态的视频
+    updateVideoStatus() - 更新视频状态
+6. 内容搜索（视频 + 用户）
+    主要实现类: SearchController
+    核心方法:
+    search() - 综合搜索
+    searchVideo() - 视频搜索
+    searchUser() - 用户搜索
+    getSearchWord() - 获取搜索提示词
+7. 视频详情页（观看 + 点赞 + 收藏 + 弹幕 + 评论）
+    主要实现类:
+    VideoController - 视频相关操作
+    DanmuWebSocketServer - 弹幕实时通信
+    CommentController - 评论相关操作             ###递归查询评论树
+    核心方法:
+    getOneVideo() - 获取单条视频信息
+    onMessage() - 弹幕消息处理
+    addComment() - 添加评论
+    likeVideo() - 视频点赞
+    collectVideo() - 视频收藏
+8. 消息系统（聊天等）
+    主要实现类:
+    ChatController - 聊天控制层
+    IMServer - Netty即时通讯服务器
+    核心方法:
+    sendMessage() - 发送消息
+    getChatList() - 获取聊天列表
+    getChatHistory() - 获取聊天历史记录
+9. 个人空间（用户作品 + 收藏夹等）
+    主要实现类: VideoController
+    核心方法:
+    getUserWorks() - 获取用户视频投稿
+    getUserWorksCount() - 获取用户作品数量
+    getUserCollectVideos() - 获取用户收藏视频
+    getUserLoveMovies() - 获取用户点赞视频
+    getUserPlayMovies() - 获取用户播放历史
+二、辅助功能类
+10.  数据访问层
+    VideoMapper, UserMapper, DanmuMapper 等 - MyBatis数据访问接口
+11.  工具类
+    RedisUtil - Redis操作工具
+    JwtUtil - JWT token处理
+    ESUtil - Elasticsearch操作
+    OssUtil - 阿里云OSS存储操作
+12.  服务层
+    各个 Service 接口及其实现类，处理具体业务逻辑
+
+
+视频投稿与审核系统
+基于阿里云OSS实现视频上传与存储，结合人工审核队列与状态机机制，保障内容安全与流程可控
+
+实时弹幕与消息推送
+使用Netty构建WebSocket服务，支持高并发弹幕实时分发与用户间即时通信
+
+用户互动行为处理
+通过Redis存储点赞、收藏、关注等高频数据，确保交互响应的实时性与一致性
+
+全文搜索引擎
+集成ElasticSearch实现视频与用户的智能检索，支持多字段匹配、权重排序与结果高亮
+
+评论与二级回复系统
+基于MyBatis-Plus与递归查询构建树状评论结构，支持楼层回复与分页加载
+
+

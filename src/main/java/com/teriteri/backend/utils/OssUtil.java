@@ -64,7 +64,7 @@ public class OssUtil {
             log.error("OSS连接出错了:" + ce.getMessage());
             throw ce;
         }
-        return OSS_BUCKET_URL + filePathName;
+        return OSS_BUCKET_URL + "/"+ filePathName;
     }
 
     /**
@@ -95,7 +95,7 @@ public class OssUtil {
             log.error("OSS连接出错了:" + ce.getMessage());
             throw ce;
         }
-        return OSS_BUCKET_URL + filePathName;
+        return OSS_BUCKET_URL + "/"+filePathName;
     }
 
     /**
@@ -146,7 +146,7 @@ public class OssUtil {
             chunkFile.delete(); // 上传完后删除分片
             chunkIndex++;
         }
-        return OSS_BUCKET_URL + filePathName;
+        return OSS_BUCKET_URL +"/"+ filePathName;
     }
 
     /**
