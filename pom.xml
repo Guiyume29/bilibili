@@ -22,7 +22,7 @@
     </properties>
     <dependencies>
 
-        <!--高性能数据库连接池-->
+        <!--数据库连接池-->
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>druid-spring-boot-starter</artifactId>
